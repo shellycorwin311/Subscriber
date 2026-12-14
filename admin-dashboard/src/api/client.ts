@@ -56,6 +56,7 @@ export interface Subscription {
   startDate: string;
   renewalDate: string;
   newzwareSubNum?: number | null;
+  lastLoginAt?: string | null;
   importNotes?: string | null;
 }
 

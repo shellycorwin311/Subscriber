@@ -235,6 +235,7 @@ export function SubscriberDetailPage() {
               <th>Tier</th>
               <th>Status</th>
               <th>Renews</th>
+              <th>Last login</th>
               <th></th>
             </tr>
           </thead>
@@ -249,6 +250,9 @@ export function SubscriberDetailPage() {
                   <StatusPill status={sub.status} />
                 </td>
                 <td className="tabular">{new Date(sub.renewalDate).toLocaleDateString()}</td>
+                <td className="tabular">
+                  {sub.lastLoginAt ? new Date(sub.lastLoginAt).toLocaleDateString() : "—"}
+                </td>
                 <td>
                   <div style={{ display: "flex", gap: 8 }}>
                     {sub.status === "ACTIVE" && (

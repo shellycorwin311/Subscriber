@@ -201,6 +201,7 @@ function buildPlan(rows, rates, today) {
       rateId: rate ? rate.id : null,
       multiStep,
       loginId: r['Login ID'] || null,
+      lastLoginAt: parseDate(r['Last Login']),
       name: `${name.lastName}, ${name.firstName}`,
       zone,
     });
@@ -293,7 +294,7 @@ async function main() {
       await prisma.subscription.create({ data: {
         subscriberId: id, paperId: paper.id, type: s.type, tier: s.tier, status: 'ACTIVE',
         startDate: s.startDate, renewalDate: s.renewalDate, deliveryMethod: s.deliveryMethod,
-        newzwareSubNum: s.subNum, rateId: s.rateId, multiStep: s.multiStep, loginId: s.loginId,
+        newzwareSubNum: s.subNum, rateId: s.rateId, multiStep: s.multiStep, loginId: s.loginId, lastLoginAt: s.lastLoginAt,
         importNotes: s.flags.join('; ') || null } });
       made++;
       if (++n % 100 === 0) console.log(`  ${n}/${newSubs.length}`);

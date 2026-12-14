@@ -175,6 +175,7 @@ model Subscription {
   multiStep      Boolean @default(false)
   loginId        String?
   importNotes    String?
+  lastLoginAt    DateTime?
   rate           Rate?   @relation(fields: [rateId], references: [id])
 }
 
