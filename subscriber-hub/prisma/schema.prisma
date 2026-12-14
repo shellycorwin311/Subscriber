@@ -53,6 +53,7 @@ enum DealerType {
 enum DeliveryMethod {
   CARRIER
   MAIL
+  DIGITAL
 }
 
 enum DealerPaymentMethod {
@@ -167,6 +168,14 @@ model Subscription {
 
   @@index([paperId, status])
   @@index([renewalDate])
+
+  // Imported from Newzware
+  newzwareSubNum Int?    @unique
+  rateId         String?
+  multiStep      Boolean @default(false)
+  loginId        String?
+  importNotes    String?
+  rate           Rate?   @relation(fields: [rateId], references: [id])
 }
 
 model Payment {
@@ -424,4 +433,5 @@ model Rate {
 
   @@index([paperId, active])
   @@index([chainKey, step])
+  subscriptions Subscription[]
 }
