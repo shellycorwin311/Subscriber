@@ -229,6 +229,7 @@ export function SubscriberDetailPage() {
         <table style={{ marginBottom: 32 }}>
           <thead>
             <tr>
+              <th>Acct #</th>
               <th>Paper</th>
               <th>Type</th>
               <th>Tier</th>
@@ -240,6 +241,7 @@ export function SubscriberDetailPage() {
           <tbody>
             {subscriber.subscriptions.map((sub) => (
               <tr key={sub.id}>
+                <td className="tabular">{sub.newzwareSubNum ?? "—"}</td>
                 <td>{sub.paper.name}</td>
                 <td>{formatType(sub.type)}</td>
                 <td>{sub.tier}</td>

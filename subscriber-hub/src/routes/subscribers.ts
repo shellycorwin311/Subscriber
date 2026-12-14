@@ -75,6 +75,9 @@ subscribersRouter.get("/", requireStaffAuth, async (req, res) => {
             { lastName: { contains: q, mode: "insensitive" } },
             { email: { contains: q, mode: "insensitive" } },
             { phone: { contains: q } },
+            ...(/^\d+$/.test(q) && q.length < 10
+              ? [{ subscriptions: { some: { newzwareSubNum: Number(q) } } }]
+              : []),
           ],
         }
       : undefined,

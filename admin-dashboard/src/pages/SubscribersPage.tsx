@@ -8,18 +8,23 @@ export function SubscribersPage() {
   const [subscribers, setSubscribers] = useState<api.Subscriber[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [activeQuery, setActiveQuery] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    runSearch("");
+    runSearch("", 1);
   }, []);
 
-  async function runSearch(q: string) {
+  async function runSearch(q: string, p = 1) {
     setLoading(true);
     setError(null);
     try {
-      const results = await api.searchSubscribers(q);
+      const results = await api.searchSubscribers(q, p);
       setSubscribers(results);
+      setPage(p);
+      setActiveQuery(q);
+      window.scrollTo(0, 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Search failed");
     } finally {
@@ -29,7 +34,7 @@ export function SubscribersPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    runSearch(query);
+    runSearch(query, 1);
   }
 
   return (
@@ -41,7 +46,7 @@ export function SubscribersPage() {
       <form onSubmit={handleSubmit} style={{ marginBottom: 24, display: "flex", gap: 8 }}>
         <input
           type="text"
-          placeholder="Search by name, email, or phone"
+          placeholder="Search by name, email, phone, or account number"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           style={{ flex: 1, maxWidth: 400 }}
@@ -61,6 +66,7 @@ export function SubscribersPage() {
         <table>
           <thead>
             <tr>
+              <th>Acct #</th>
               <th>Name</th>
               <th>Email</th>
               <th>Papers</th>
@@ -74,6 +80,12 @@ export function SubscribersPage() {
                 className="clickable"
                 onClick={() => navigate(`/subscribers/${s.id}`)}
               >
+                <td className="tabular">
+                  {s.subscriptions
+                    .map((sub) => sub.newzwareSubNum)
+                    .filter((n) => n != null)
+                    .join(", ") || "—"}
+                </td>
                 <td>
                   {s.firstName} {s.lastName}
                 </td>
@@ -94,6 +106,28 @@ export function SubscribersPage() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {!loading && (page > 1 || subscribers.length >= 25) && (
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 16 }}>
+          <button
+            className="btn btn-secondary"
+            type="button"
+            disabled={page <= 1}
+            onClick={() => runSearch(activeQuery, page - 1)}
+          >
+            Previous
+          </button>
+          <span style={{ color: "var(--ink-soft)" }}>Page {page}</span>
+          <button
+            className="btn btn-secondary"
+            type="button"
+            disabled={subscribers.length < 25}
+            onClick={() => runSearch(activeQuery, page + 1)}
+          >
+            Next
+          </button>
+        </div>
       )}
     </div>
   );

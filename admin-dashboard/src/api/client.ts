@@ -55,6 +55,8 @@ export interface Subscription {
   status: "PENDING" | "ACTIVE" | "PAUSED" | "LAPSED" | "CANCELED";
   startDate: string;
   renewalDate: string;
+  newzwareSubNum?: number | null;
+  importNotes?: string | null;
 }
 
 export interface Subscriber {
