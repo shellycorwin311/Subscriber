@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
+import { requireStaffAuth } from "../middleware/auth";
 import { actorFromRequest, recordChanges, recordEvent } from "../services/audit";
 
 export const subscriptionsRouter = Router();
@@ -16,7 +17,7 @@ const createSubscriptionSchema = z.object({
 
 // Create a new subscription for a subscriber (sign-up flow step 2, after
 // the Authorize.net payment profile has been created/charged).
-subscriptionsRouter.post("/", async (req, res) => {
+subscriptionsRouter.post("/", requireStaffAuth, async (req, res) => {
   const parsed = createSubscriptionSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.flatten() });
@@ -78,22 +79,22 @@ async function changeStatus(
 }
 
 // Pause delivery (vacation hold) - self-serve or CS-initiated
-subscriptionsRouter.post("/:id/pause", (req, res) =>
+subscriptionsRouter.post("/:id/pause", requireStaffAuth, (req, res) =>
   changeStatus(req, res, "PAUSED", { pausedAt: new Date() }, "Paused")
 );
 
 // Resume a paused subscription
-subscriptionsRouter.post("/:id/resume", (req, res) =>
+subscriptionsRouter.post("/:id/resume", requireStaffAuth, (req, res) =>
   changeStatus(req, res, "ACTIVE", { pausedAt: null }, "Resumed")
 );
 
 // Cancel outright
-subscriptionsRouter.post("/:id/cancel", (req, res) =>
+subscriptionsRouter.post("/:id/cancel", requireStaffAuth, (req, res) =>
   changeStatus(req, res, "CANCELED", { canceledAt: new Date() }, "Canceled")
 );
 
 // Mark a subscription active - called once Authorize.net confirms the
 // first successful charge (from the payments webhook handler).
-subscriptionsRouter.post("/:id/activate", (req, res) =>
+subscriptionsRouter.post("/:id/activate", requireStaffAuth, (req, res) =>
   changeStatus(req, res, "ACTIVE", {}, "Activated")
 );

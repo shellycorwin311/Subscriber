@@ -16,7 +16,7 @@ const createDealerSchema = z.object({
   state: z.string().optional(),
   zip: z.string().optional(),
   creditTerms: z.string().optional(),
-  dealerType: z.enum(["DEALER", "RACK", "VENDING"]).default("DEALER"),
+  dealerType: z.enum(["DEALER", "VENDING", "SERVICE"]).default("DEALER"),
 });
 // Staff: create a dealer/vendor account
 dealersRouter.post("/", requireStaffAuth, async (req, res) => {

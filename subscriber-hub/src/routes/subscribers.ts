@@ -22,7 +22,7 @@ const createSubscriberSchema = z.object({
 });
 
 // Create a subscriber (self-serve signup or CS-created account)
-subscribersRouter.post("/", async (req, res) => {
+subscribersRouter.post("/", requireStaffAuth, async (req, res) => {
   const parsed = createSubscriberSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.flatten() });
@@ -40,7 +40,7 @@ subscribersRouter.post("/", async (req, res) => {
 });
 
 // A subscriber viewing/managing their own account (self-serve portal)
-subscribersRouter.get("/me/:id", async (req, res) => {
+subscribersRouter.get("/me/:id", requireStaffAuth, async (req, res) => {
   const subscriber = await prisma.subscriber.findUnique({
     where: { id: req.params.id },
     include: { subscriptions: { include: { paper: true } } },
@@ -107,13 +107,34 @@ const TRACKED_SUBSCRIBER_FIELDS = [
   "deliveryZip",
 ];
 
+const editSubscriberSchema = z
+  .object({
+    firstName: z.string().min(1),
+    lastName: z.string().min(1),
+    email: z.string().email(),
+    phone: z.string().nullable(),
+    billingAddressLine1: z.string().nullable(),
+    billingAddressLine2: z.string().nullable(),
+    billingCity: z.string().nullable(),
+    billingState: z.string().nullable(),
+    billingZip: z.string().nullable(),
+    deliveryAddressLine1: z.string().nullable(),
+    deliveryAddressLine2: z.string().nullable(),
+    deliveryCity: z.string().nullable(),
+    deliveryState: z.string().nullable(),
+    deliveryZip: z.string().nullable(),
+  })
+  .partial();
+
 subscribersRouter.patch("/:id", requireStaffAuth, async (req, res) => {
+  const parsedEdit = editSubscriberSchema.safeParse(req.body);
+  if (!parsedEdit.success) return res.status(400).json({ error: parsedEdit.error.flatten() });
   const before = await prisma.subscriber.findUnique({ where: { id: req.params.id } });
   if (!before) return res.status(404).json({ error: "Not found" });
 
   const subscriber = await prisma.subscriber.update({
     where: { id: req.params.id },
-    data: req.body,
+    data: parsedEdit.data,
     include: { subscriptions: { include: { paper: true } } },
   });
 
