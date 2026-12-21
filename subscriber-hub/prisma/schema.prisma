@@ -137,6 +137,7 @@ model Subscriber {
 
   subscriptions Subscription[]
   payments      Payment[]
+  activityEvents ActivityEvent[]
 
   @@index([lastName, deliveryZip])
 }
@@ -435,4 +436,43 @@ model Rate {
   @@index([paperId, active])
   @@index([chainKey, step])
   subscriptions Subscription[]
+}
+
+// --- Activity timeline and change history ---
+
+model ActivityEvent {
+  id             String   @id @default(cuid())
+  subscriberId   String
+  subscriptionId String?
+  type           String   // NOTE, STATUS_CHANGE, ADDRESS_CHANGE, CONTACT_CHANGE, SUBSCRIPTION_CREATED
+  summary        String
+  actorType      String   @default("SYSTEM") // STAFF or SYSTEM
+  actorId        String?
+  actorLabel     String?
+  createdAt      DateTime @default(now())
+
+  subscriber Subscriber @relation(fields: [subscriberId], references: [id])
+
+  @@index([subscriberId, createdAt])
+  @@index([type, createdAt])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  eventId      String?
+  entityType   String
+  entityId     String
+  subscriberId String?
+  fieldName    String
+  oldValue     String?
+  newValue     String?
+  actorType    String   @default("SYSTEM")
+  actorId      String?
+  actorLabel   String?
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([subscriberId, createdAt])
+  @@index([eventId])
 }

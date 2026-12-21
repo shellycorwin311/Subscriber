@@ -643,3 +643,31 @@ export function fetchRates(paperId?: string, includeInactive = false) {
 export function updateRate(id: string, data: Partial<Rate>) {
   return request<Rate>(`/api/rates/${id}`, { method: "PATCH", body: JSON.stringify(data) });
 }
+
+// --- Activity timeline (notes and change history) ---
+
+export interface ActivityChange {
+  fieldName: string;
+  oldValue: string | null;
+  newValue: string | null;
+}
+
+export interface ActivityEvent {
+  id: string;
+  type: string;
+  summary: string;
+  actorLabel: string | null;
+  createdAt: string;
+  changes: ActivityChange[];
+}
+
+export function fetchTimeline(subscriberId: string) {
+  return request<ActivityEvent[]>(`/api/subscribers/${subscriberId}/timeline`);
+}
+
+export function addNote(subscriberId: string, text: string) {
+  return request<ActivityEvent>(`/api/subscribers/${subscriberId}/notes`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+}

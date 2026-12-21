@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
 import { requireStaffAuth } from "../middleware/auth";
+import { actorFromRequest, diffFields, recordChanges, recordEvent } from "../services/audit";
 
 export const subscribersRouter = Router();
 
@@ -91,10 +92,94 @@ subscribersRouter.get("/", requireStaffAuth, async (req, res) => {
 });
 
 // Staff: adjust a subscriber's account (address, contact info)
+const TRACKED_SUBSCRIBER_FIELDS = [
+  "email",
+  "phone",
+  "billingAddressLine1",
+  "billingAddressLine2",
+  "billingCity",
+  "billingState",
+  "billingZip",
+  "deliveryAddressLine1",
+  "deliveryAddressLine2",
+  "deliveryCity",
+  "deliveryState",
+  "deliveryZip",
+];
+
 subscribersRouter.patch("/:id", requireStaffAuth, async (req, res) => {
+  const before = await prisma.subscriber.findUnique({ where: { id: req.params.id } });
+  if (!before) return res.status(404).json({ error: "Not found" });
+
   const subscriber = await prisma.subscriber.update({
     where: { id: req.params.id },
     data: req.body,
+    include: { subscriptions: { include: { paper: true } } },
+  });
+
+  const actor = await actorFromRequest(req);
+  const changed = diffFields(before, subscriber, TRACKED_SUBSCRIBER_FIELDS);
+  await recordChanges({
+    entityType: "Subscriber",
+    entityId: subscriber.id,
+    subscriberId: subscriber.id,
+    before,
+    after: subscriber,
+    fields: TRACKED_SUBSCRIBER_FIELDS,
+    actor,
+    type: changed.some((c) => /^(billing|delivery)/.test(c.fieldName))
+      ? "ADDRESS_CHANGE"
+      : "CONTACT_CHANGE",
   });
   res.json(subscriber);
+});
+
+// Staff: a subscriber's activity timeline (notes, status changes, address
+// changes), newest first, with the old -> new values for each change.
+subscribersRouter.get("/:id/timeline", requireStaffAuth, async (req, res) => {
+  const events = await prisma.activityEvent.findMany({
+    where: { subscriberId: req.params.id },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  const rows = events.length
+    ? await prisma.auditLog.findMany({
+        where: { eventId: { in: events.map((e) => e.id) } },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
+  res.json(
+    events.map((e) => ({
+      ...e,
+      changes: rows
+        .filter((r) => r.eventId === e.id)
+        .map((r) => ({ fieldName: r.fieldName, oldValue: r.oldValue, newValue: r.newValue })),
+    }))
+  );
+});
+
+// Staff: add a note to a subscriber's timeline.
+const noteSchema = z.object({ text: z.string().trim().min(1).max(2000) });
+
+subscribersRouter.post("/:id/notes", requireStaffAuth, async (req, res) => {
+  const parsed = noteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Write something in the note first." });
+  }
+  const exists = await prisma.subscriber.findUnique({
+    where: { id: req.params.id },
+    select: { id: true },
+  });
+  if (!exists) return res.status(404).json({ error: "Not found" });
+
+  const actor = await actorFromRequest(req);
+  const eventId = await recordEvent({
+    subscriberId: req.params.id,
+    type: "NOTE",
+    summary: parsed.data.text,
+    actor,
+  });
+  if (!eventId) return res.status(500).json({ error: "Couldn't save the note" });
+  const event = await prisma.activityEvent.findUnique({ where: { id: eventId } });
+  res.status(201).json({ ...event, changes: [] });
 });

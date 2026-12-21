@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import * as api from "../api/client";
 import { StatusPill } from "../components/StatusPill";
+import { ActivityTimeline } from "../components/ActivityTimeline";
 
 interface EditableFields {
   email: string;
@@ -30,6 +31,7 @@ export function SubscriberDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [timelineKey, setTimelineKey] = useState(0);
 
   const [fields, setFields] = useState<EditableFields | null>(null);
   const [savedFields, setSavedFields] = useState<EditableFields | null>(null);
@@ -82,6 +84,7 @@ export function SubscriberDetailPage() {
       setFields(newFields);
       setSavedFields(newFields);
       setSaveSuccess(true);
+      setTimelineKey((k) => k + 1);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Couldn't save these changes");
     } finally {
@@ -113,6 +116,7 @@ export function SubscriberDetailPage() {
         ...subscriber,
         subscriptions: subscriber.subscriptions.map((s) => (s.id === subId ? updated : s)),
       });
+      setTimelineKey((k) => k + 1);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : `Couldn't ${action} that subscription`);
     }
@@ -314,6 +318,9 @@ export function SubscriberDetailPage() {
           </tbody>
         </table>
       )}
+
+      <h2 style={{ marginTop: 32 }}>Notes & history</h2>
+      <ActivityTimeline subscriberId={subscriber.id} refreshKey={timelineKey} />
     </div>
   );
 }
